@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Чистота.Про — Калькулятор клининга</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #0f111a;
+            padding: 30px 20px;
+            min-height: 100vh;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 30%, rgba(45, 100, 130, 0.15) 0%, #0f111a 90%),
+                        repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 8px);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .container { max-width: 850px; margin: 0 auto; position: relative; z-index: 1; }
+        .brand { text-align: center; margin-bottom: 32px; animation: fadeInDown 0.6s ease; }
+        .brand h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff, #8bbdd6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand h1 i { background: none; -webkit-background-clip: unset; background-clip: unset; color: #6ba5c2; font-size: 2rem; }
+        .brand p { color: #9ab3c8; margin-top: 8px; font-weight: 500; }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(107, 165, 194, 0.2);
+            backdrop-filter: blur(4px);
+            border-radius: 60px;
+            padding: 6px 18px;
+            font-size: 0.75rem;
+            color: #8bbdd6;
+            margin-top: 14px;
+            border: 1px solid rgba(107, 165, 194, 0.4);
+        }
+        .calculator-card {
+            background: rgba(20, 25, 40, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 48px;
+            padding: 32px 30px;
+            border: 1px solid rgba(107, 165, 194, 0.3);
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.5);
+        }
+        .sub { color: #aac3d6; margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid rgba(107, 165, 194, 0.3); display: flex; align-items: center; gap: 12px; }
+        .group { margin-bottom: 32px; }
+        .group-title { font-weight: 600; font-size: 1.2rem; margin-bottom: 16px; color: #ffffff; display: flex; align-items: center; gap: 10px; }
+        .group-title i { color: #7ab3c8; width: 28px; }
+
+        .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+        .option-card {
+            background: rgba(30, 36, 55, 0.9);
+            border: 1px solid rgba(107, 165, 194, 0.35);
+            border-radius: 28px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+        }
+        .option-card i { font-size: 1.3rem; color: #a0d2eb; width: 32px; }
+        .option-card span { flex: 1; font-weight: 500; color: #d6e3f0; }
+        .option-card .price { font-weight: 700; color: #a0d2eb; }
+        .option-card.active {
+            background: rgba(107, 165, 194, 0.25);
+            border-color: #7ab3c8;
+            box-shadow: 0 8px 20px -8px rgba(107, 165, 194, 0.4);
+        }
+        .option-card.active i { color: white; }
+        .option-card.active .price { color: white; }
+        .option-card.active span { color: white; }
+
+        .option-card .tooltip {
+            visibility: hidden;
+            opacity: 0;
+            width: 280px;
+            background-color: #1e2a36;
+            color: #f0f9ff;
+            text-align: left;
+            border-radius: 20px;
+            padding: 12px 16px;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.75rem;
+            font-weight: normal;
+            white-space: normal;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.3);
+            border: 1px solid #7ab3c8;
+            line-height: 1.4;
+        }
+        .option-card:hover .tooltip { visibility: visible; opacity: 1; }
+
+        #areaOptions .option-card i { color: #a0d2eb; }
+        #areaOptions .option-card.active i { color: white; }
+
+        .extras-grid { display: flex; flex-direction: column; gap: 10px; }
+        .extra-item {
+            background: rgba(30, 36, 55, 0.8);
+            border-radius: 24px;
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .extra-left { display: flex; align-items: center; gap: 14px; }
+        .extra-left i { width: 28px; color: #a0d2eb; font-size: 1.1rem; }
+        .extra-name { font-weight: 500; color: #eef2ff; }
+        .extra-price { color: #9ab3c8; font-size: 0.8rem; }
+        .extra-control {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: #252e3f;
+            padding: 5px 14px;
+            border-radius: 60px;
+        }
+        .extra-control button {
+            background: #1a232f;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            width: 30px;
+            height: 30px;
+            border-radius: 40px;
+            cursor: pointer;
+            color: #a0d2eb;
+            transition: 0.2s;
+        }
+        .extra-control button:hover { background: #7ab3c8; color: white; }
+        .count-val { font-weight: 700; min-width: 28px; text-align: center; color: white; }
+        .total-card {
+            background: linear-gradient(135deg, rgba(107, 165, 194, 0.25), rgba(20, 25, 40, 0.95));
+            border-radius: 32px;
+            padding: 20px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin: 28px 0;
+            border: 1px solid rgba(107, 165, 194, 0.5);
+        }
+        .total-label { font-weight: 600; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; color: white; }
+        .total-price { font-size: 2.2rem; font-weight: 800; color: #8bcbeb; }
+        .form-group { margin-bottom: 18px; }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 16px 20px;
+            background: #1b212f;
+            border: 1px solid #3a4a62;
+            border-radius: 28px;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            color: #ffffff;
+            transition: 0.2s;
+        }
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #7ab3c8;
+            background: #252e3f;
+        }
+        .form-group input.error { border-color: #e03a3a; background: rgba(224, 58, 58, 0.15); }
+        .contact-field {
+            position: relative;
+        }
+        .contact-field input {
+            width: 100%;
+        }
+        .contact-hint {
+            position: absolute;
+            right: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.7rem;
+            color: #6b8cae;
+            pointer-events: none;
+            background: rgba(0,0,0,0.2);
+            padding: 2px 8px;
+            border-radius: 20px;
+            opacity: 0.7;
+        }
+        .email-hint {
+            margin-top: 6px;
+            margin-left: 16px;
+            font-size: 0.75rem;
+            color: #8bcbeb;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+        .email-hint i { margin-right: 6px; }
+        .send-btn {
+            background: linear-gradient(95deg, #3487a8, #1e4a76);
+            border: none;
+            width: 100%;
+            padding: 16px;
+            font-weight: 700;
+            font-size: 1rem;
+            border-radius: 40px;
+            cursor: pointer;
+            color: white;
+            transition: 0.2s;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .send-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 25px -12px #3487a8; }
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result-box, .completed-screen { animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .hide { display: none; }
+        footer { text-align: center; margin-top: 28px; font-size: 0.7rem; color: #6b8cae; }
+
+        .light-card {
+            background: #f8fafd;
+            border-radius: 40px;
+            padding: 28px;
+            margin-top: 20px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+        }
+        .light-card textarea {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 24px;
+            padding: 20px;
+            font-family: 'Inter', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #0f172a;
+            width: 100%;
+            resize: vertical;
+        }
+
+        .contact-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 16px;
+            margin: 24px 0 20px;
+        }
+        .contact-btn {
+            background: #1e2a3a;
+            padding: 12px 24px;
+            border-radius: 60px;
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid rgba(107, 165, 194, 0.5);
+        }
+        .contact-btn i { font-size: 1.2rem; }
+        .contact-btn:hover {
+            background: #7ab3c8;
+            transform: translateY(-2px);
+        }
+
+        .white-reload {
+            background: white;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px auto;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 0 15px rgba(255,255,255,0.6), 0 8px 20px rgba(0,0,0,0.2);
+        }
+        .white-reload i {
+            font-size: 3rem;
+            color: #2c7da0;
+        }
+        .white-reload:hover {
+            transform: rotate(180deg) scale(1.05);
+            box-shadow: 0 0 25px rgba(255,255,255,0.9);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="brand">
+        <h1><i class="fas fa-broom"></i> ЧИСТОТА.ПРО</h1>
+        <p><i class="fas fa-calendar-alt"></i> Профессиональный клининг с 2015 года</p>
+        <div class="badge"><i class="fas fa-certificate"></i> Лицензия № 771/К — Надёжно и честно</div>
+    </div>
+
+    <div id="mainContent">
+        <div class="calculator-card">
+            <div class="sub"><i class="fas fa-calculator"></i> Рассчитайте уборку за 10 секунд. Отправьте заявку — получите скидку 10%</div>
+
+            <div class="group">
+                <div class="group-title"><i class="fas fa-home"></i> Тип уборки</div>
+                <div class="options-grid" id="typeOptions">
+                    <div data-price="1200" class="option-card">
+                        <i class="fas fa-leaf"></i><span>Поддерживающая</span><span class="price">1200 ₽</span>
+                        <span class="tooltip">✅ Для кого: для квартир/офисов, где проводят регулярную уборку 1-2 раза в неделю.<br>📋 Что входит: сухая/влажная уборка, пыль, мытьё полов, санузлы, кухня, вынос мусора.<br>🎯 Когда выбирать: если нужна чистота без «генерального» подхода.</span>
+                    </div>
+                    <div data-price="2000" class="option-card active">
+                        <i class="fas fa-star"></i><span>Генеральная</span><span class="price">2000 ₽</span>
+                        <span class="tooltip">✅ Для кого: перед праздниками, после заезда гостей, раз в месяц.<br>📋 Что входит: всё из поддерживающей + мытьё окон, чистка ковров, труднодоступные места, плинтусы.<br>🎯 Когда выбирать: если хотите глубокую чистоту и чтобы блестело.</span>
+                    </div>
+                    <div data-price="3500" class="option-card">
+                        <i class="fas fa-hard-hat"></i><span>После ремонта</span><span class="price">3500 ₽</span>
+                        <span class="tooltip">✅ Для кого: после строителей, перед въездом в новую квартиру/офис.<br>📋 Что входит: строительная пыль, остатки материалов, мойка окон, стен, потолков, техники.<br>🎯 Когда выбирать: когда обычная уборка не справится с цементом и гипсом.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="group">
+                <div class="group-title"><i class="fas fa-arrows-alt"></i> Площадь (м²)</div>
+                <div class="options-grid" id="areaOptions">
+                    <div data-area="30" class="option-card"><i class="fas fa-square"></i><span>до 30 м²</span><span class="price"></span></div>
+                    <div data-area="50" class="option-card active"><i class="fas fa-square"></i><span>до 50 м²</span><span class="price"></span></div>
+                    <div data-area="80" class="option-card"><i class="fas fa-square"></i><span>до 80 м²</span><span class="price"></span></div>
+                    <div data-area="120" class="option-card"><i class="fas fa-square"></i><span>до 120 м²</span><span class="price"></span></div>
+                </div>
+                <div style="margin-top: 12px; font-size:0.75rem; color:#8bcbeb;"><i class="fas fa-info-circle"></i> + доплата за превышение площади</div>
+            </div>
+
+            <div class="group">
+                <div class="group-title"><i class="fas fa-tools"></i> Дополнительные услуги</div>
+                <div class="extras-grid" id="extrasList"></div>
+            </div>
+
+            <div class="total-card">
+                <span class="total-label"><i class="fas fa-ruble-sign"></i> Итого:</span>
+                <span class="total-price" id="totalPrice">— ₽</span>
+            </div>
+
+            <div class="group-title"><i class="fas fa-envelope"></i> Заявка на уборку</div>
+            <div class="form-group"><input type="text" id="clientName" placeholder="Ваше имя (обязательно)"></div>
+            <div class="form-group contact-field">
+                <input type="text" id="clientContact" placeholder="Контакт (необязательно)">
+                <span class="contact-hint">(Номер, Telegram, MAX, ВК)</span>
+            </div>
+            <div class="form-group"><input type="email" id="clientEmail" placeholder="Email (необязательно)"><div class="email-hint"><i class="fas fa-info-circle"></i> Если не укажете контакты — мы не сможем с вами связаться</div></div>
+            <div class="form-group"><textarea id="clientComment" rows="2" placeholder="Комментарий: удобное время, пожелания..."></textarea></div>
+            <button class="send-btn" id="sendOrderBtn"><i class="fas fa-paper-plane"></i> Сформировать заявку</button>
+            <div class="status" id="statusMsg"></div>
+            <footer><i class="fas fa-phone-alt"></i> Чистота.Про — работаем по договору, выдаём чек. +7 (495) 123-45-67</footer>
+        </div>
+    </div>
+
+    <div id="emailBlock" class="hide">
+        <div class="calculator-card">
+            <div class="light-card">
+                <strong style="display:block; margin-bottom:10px;"><i class="fas fa-envelope-open-text"></i> Скопируйте сообщение и отправьте нам:</strong>
+                <textarea id="emailBody" rows="8" readonly></textarea>
+                <button class="send-btn" id="copyBtn" style="margin-top:12px; background:#2c7da0;"><i class="fas fa-copy"></i> Скопировать</button>
+                <button class="send-btn" id="nextBtn" style="margin-top:8px;"><i class="fas fa-check-circle"></i> Я скопировал, далее</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="completedScreen" class="hide">
+        <div class="calculator-card" style="text-align:center;">
+            <div style="font-size:1.5rem; font-weight:700; color:#8bcbeb;">
+                <i class="fas fa-check-circle"></i> Заявка сформирована
+            </div>
+            <div style="margin: 12px 0 8px; color:#eef2ff;">
+                Отправьте её нам удобным способом:
+            </div>
+            <div class="contact-buttons">
+                <a href="mailto:lowlitegay@gmail.com?subject=Заявка%20на%20уборку" class="contact-btn">
+                    <i class="fas fa-envelope"></i> Email
+                </a>
+                <a href="https://vk.com/ваш_логин" target="_blank" class="contact-btn">
+                    <i class="fab fa-vk"></i> ВКонтакте
+                </a>
+                <a href="https://max.ru/u/ваш_логин" target="_blank" class="contact-btn">
+                    <i class="fas fa-comment"></i> MAX
+                </a>
+            </div>
+            <div style="font-size:0.85rem; color:#9ab3c8; margin-bottom: 20px;">
+                или скопируйте письмо выше и отправьте любым удобным способом
+            </div>
+            <div id="reloadBtn" class="white-reload">
+                <i class="fas fa-sync-alt"></i>
+            </div>
+            <div style="margin-top: 16px; color:#aac3d6;">
+                Нажмите на стрелку, чтобы создать новую заявку
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentTypePrice = 2000;
+    const areaPrices = { 30: 0, 50: 400, 80: 900, 120: 1500 };
+    
+    const extras = [
+        { name: "Мытьё окон (до 5 шт)", price: 800, count: 0, icon: "fas fa-window-maximize", maxCount: 5 },
+        { name: "Чистка ковров (пароочиститель)", price: 1200, count: 0, icon: "fas fa-couch", maxCount: null },
+        { name: "Дезинфекция поверхностей", price: 500, count: 0, icon: "fas fa-spray-can", maxCount: null },
+        { name: "Уборка балкона/лоджии", price: 700, count: 0, icon: "fas fa-umbrella", maxCount: null },
+        { name: "Мытьё холодильника внутри", price: 400, count: 0, icon: "fas fa-temperature-low", maxCount: null },
+        { name: "Чистка духового шкафа", price: 500, count: 0, icon: "fas fa-fire", maxCount: null },
+        { name: "Вынос мусора после ремонта", price: 900, count: 0, icon: "fas fa-dumpster", maxCount: null },
+        { name: "Химчистка мягкой мебели (диван/кресло)", price: 1500, count: 0, icon: "fas fa-couch", maxCount: null },
+        { name: "Мойка фасадов кухни", price: 600, count: 0, icon: "fas fa-brush", maxCount: null },
+        { name: "Обработка от пылевых клещей", price: 800, count: 0, icon: "fas fa-bug", maxCount: null }
+    ];
+
+    function renderExtras() {
+        const container = document.getElementById('extrasList');
+        container.innerHTML = '';
+        extras.forEach((ext, idx) => {
+            const div = document.createElement('div');
+            div.className = 'extra-item';
+            let limitInfo = '';
+            if (ext.maxCount) {
+                limitInfo = `<span style="font-size:0.7rem; color:#8bcbeb; margin-left:8px;">(макс. ${ext.maxCount})</span>`;
+            }
+            div.innerHTML = `
+                <div class="extra-left">
+                    <i class="${ext.icon}"></i>
+                    <span class="extra-name">${ext.name}${limitInfo}</span>
+                    <span class="extra-price">+${ext.price} ₽</span>
+                </div>
+                <div class="extra-control">
+                    <button class="dec" data-idx="${idx}">−</button>
+                    <span class="count-val">${ext.count}</span>
+                    <button class="inc" data-idx="${idx}">+</button>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+        attachExtraEvents();
+        calcTotal();
+    }
+
+    function attachExtraEvents() {
+        document.querySelectorAll('.dec').forEach(btn => btn.addEventListener('click', () => {
+            let idx = parseInt(btn.dataset.idx);
+            if (extras[idx].count > 0) extras[idx].count--;
+            renderExtras();
+        }));
+        document.querySelectorAll('.inc').forEach(btn => btn.addEventListener('click', () => {
+            let idx = parseInt(btn.dataset.idx);
+            if (extras[idx].maxCount !== null && extras[idx].count >= extras[idx].maxCount) return;
+            extras[idx].count++;
+            renderExtras();
+        }));
+    }
+
+    function calcTotal() {
+        let total = currentTypePrice;
+        let selectedArea = document.querySelector('#areaOptions .option-card.active')?.dataset.area;
+        let areaM2 = selectedArea ? parseInt(selectedArea) : 50;
+        let extraForArea = areaM2 > 30 ? (areaPrices[areaM2] || 0) : 0;
+        total += extraForArea;
+        extras.forEach(ext => { total += ext.price * ext.count; });
+        document.getElementById('totalPrice').innerText = total.toLocaleString() + ' ₽';
+        return total;
+    }
+
+    function initSelection() {
+        document.querySelectorAll('#typeOptions .option-card').forEach(btn => btn.addEventListener('click', () => {
+            document.querySelectorAll('#typeOptions .option-card').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentTypePrice = parseInt(btn.dataset.price);
+            calcTotal();
+        }));
+        document.querySelectorAll('#areaOptions .option-card').forEach(btn => btn.addEventListener('click', () => {
+            document.querySelectorAll('#areaOptions .option-card').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            calcTotal();
+        }));
+    }
+
+    function validateForm(name) {
+        document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
+        if (!name || name.trim().length < 2) {
+            document.getElementById('clientName').classList.add('error');
+            document.getElementById('statusMsg').innerHTML = '❌ Введите имя (это нужно, чтобы мы знали, как к вам обращаться)';
+            return false;
+        }
+        document.getElementById('statusMsg').innerHTML = '';
+        return true;
+    }
+
+    function getOrderDetails() {
+        const type = document.querySelector('#typeOptions .option-card.active span')?.innerText || "—";
+        const area = document.querySelector('#areaOptions .option-card.active span')?.innerText || "—";
+        let extrasText = extras.filter(e => e.count > 0).map(e => `   • ${e.name}: ${e.count} шт. × ${e.price} ₽ = ${e.count * e.price} ₽`).join("\n");
+        if (!extrasText) extrasText = "   —";
+        else extrasText = "\n" + extrasText;
+        return { type, area, extrasText };
+    }
+
+    const sendBtn = document.getElementById('sendOrderBtn');
+    const statusDiv = document.getElementById('statusMsg');
+    const mainContent = document.getElementById('mainContent');
+    const emailBlock = document.getElementById('emailBlock');
+    const completedScreen = document.getElementById('completedScreen');
+    const emailBody = document.getElementById('emailBody');
+    const copyBtn = document.getElementById('copyBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const reloadBtn = document.getElementById('reloadBtn');
+
+    sendBtn.addEventListener('click', () => {
+        const name = document.getElementById('clientName').value.trim();
+        const contact = document.getElementById('clientContact').value.trim();
+        const email = document.getElementById('clientEmail').value.trim();
+        const comment = document.getElementById('clientComment').value;
+        const total = document.getElementById('totalPrice').innerText;
+        const { type, area, extrasText } = getOrderDetails();
+        if (!validateForm(name)) return;
+        
+        const text = `🧼 ЧИСТОТА.ПРО — НОВАЯ ЗАЯВКА
+
+👤 Имя: ${name}
+📞 Контакт: ${contact || "не указан"}
+📧 Email: ${email || "не указан"}
+💬 Пожелания: ${comment || "—"}
+
+🧾 ЧТО НУЖНО СДЕЛАТЬ:
+• Тип уборки: ${type} — ${currentTypePrice} ₽
+• Площадь: ${area}
+${extrasText}
+
+💰 ИТОГО: ${total}
+
+👉 Жду связи. Удобно ответить в этом чате или по контакту выше.`;
+        
+        emailBody.value = text;
+        mainContent.classList.add('hide');
+        emailBlock.classList.remove('hide');
+    });
+
+    copyBtn.addEventListener('click', () => { emailBody.select(); navigator.clipboard.writeText(emailBody.value); statusDiv.innerHTML = '📋 Текст скопирован! Отправьте удобным способом'; statusDiv.style.color = '#8bcbeb'; setTimeout(() => { statusDiv.innerHTML = ''; }, 3000); });
+    nextBtn.addEventListener('click', () => { emailBlock.classList.add('hide'); completedScreen.classList.remove('hide'); });
+    reloadBtn.addEventListener('click', () => location.reload());
+
+    renderExtras();
+    initSelection();
+    calcTotal();
+</script>
+</body>
+</html>
